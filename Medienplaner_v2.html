@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medienplaner - Gewerbe-Offensive</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <style>
+    :root{--somedia-blue:#0C6FA6;--somedia-blue-d:#0A5F90;--bg:#EDEDED;--paper:#FFF;--text:#111827;--muted:#4B5563;--line:#D1D5DB;--soft:#F6F7F8;--ok:#1F7A3A;--ok-bg:#DDEFE3;--warn:#B42318;--warn-bg:#FDE2E2}
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+    .wrap{width:100%;max-width:1180px;margin:0 auto;padding:18px}
+    header{background:var(--somedia-blue);color:#fff;padding:26px 28px 22px;border-radius:14px 14px 0 0}
+    .brand-logo{font-weight:700;font-size:22px;text-transform:lowercase}
+    .brand-sub{font-size:12px;opacity:.9}
+    .hero{margin-top:22px}
+    .hero h1{font-size:34px;margin-bottom:6px}
+    .hero p{opacity:.95;font-size:14px}
+    main{background:var(--paper);padding:28px;border-radius:0 0 14px 14px;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+    .section{margin-bottom:26px;padding-bottom:22px;border-bottom:2px dotted var(--line)}
+    .section:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+    .section h2{color:var(--text);font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+    .section h2::before{content:"";width:38px;height:38px;border-radius:999px;background:var(--somedia-blue);display:inline-block}
+    .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+    .form-group{display:flex;flex-direction:column}
+    .form-group label{font-weight:700;color:var(--muted);margin-bottom:8px;font-size:12px}
+    .form-group input,.form-group select{padding:12px 14px;border:2px solid #E5E7EB;border-radius:10px;font-size:14px;background:#fff}
+    .form-group input:focus,.form-group select:focus{outline:none;border-color:var(--somedia-blue)}
+    .info-box{background:#EEF6FB;border-left:6px solid var(--somedia-blue);padding:12px 16px;border-radius:10px;margin-bottom:14px}
+    .info-box p{color:#0B4B71;font-size:13px}
+    .paket-selection{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:6px}
+    .paket-card{border:2px solid #E5E7EB;border-radius:14px;padding:18px 16px;cursor:pointer;background:#fff}
+    .paket-card:hover{border-color:var(--somedia-blue)}
+    .paket-card.selected{border-color:var(--somedia-blue);box-shadow:0 0 0 4px rgba(12,111,166,.12)}
+    .paket-card h3{color:var(--text);font-size:16px;margin-bottom:6px}
+    .paket-card .preis{font-size:22px;font-weight:800;color:var(--somedia-blue-d)}
+    .paket-card .details{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.35}
+    .paket-card .badge{display:inline-block;background:var(--somedia-blue);color:#fff;padding:5px 10px;border-radius:999px;font-size:11px;margin-top:10px}
+    .aktionswoche-container{margin-top:12px;padding:14px;background:var(--soft);border-radius:12px;border:1px solid #E5E7EB}
+    .aktionswoche-row{display:grid;grid-template-columns:auto 1fr 1fr;gap:12px;align-items:center}
+    .aktionswoche-row label{font-weight:800;min-width:130px;color:var(--muted)}
+    .btn{padding:13px 18px;font-size:14px;font-weight:800;border:none;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;gap:10px}
+    .btn-primary{background:var(--somedia-blue);color:#fff}
+    .btn-primary:hover{background:var(--somedia-blue-d)}
+    .btn-success{background:var(--ok);color:#fff}
+    .btn-group{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+    #output{display:none;margin-top:26px}
+    #output.show{display:block}
+    .plan-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px;border:1px solid #E5E7EB;overflow:hidden;border-radius:12px}
+    .plan-table th{background:var(--somedia-blue);color:#fff;padding:12px 14px;text-align:left;font-weight:800}
+    .plan-table td{padding:10px 14px;border-bottom:1px solid #EEE}
+    .plan-table tr:hover{background:#F7FAFC}
+    .plan-table tr.aktion{background:var(--ok-bg)}
+    .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+    .summary-card{background:var(--soft);border:1px solid #E5E7EB;padding:14px;border-radius:14px;text-align:center}
+    .summary-card .number{font-size:18px;font-weight:900;color:var(--somedia-blue-d)}
+    .summary-card .label{color:var(--muted);font-size:12px;margin-top:6px}
+    .summary-card.success{background:var(--ok-bg);border-color:#BFE0C9}
+    .summary-card.success .number{color:var(--ok)}
+    .loading{display:none;text-align:center;padding:16px}
+    .loading.show{display:block}
+    .spinner{border:4px solid #F3F4F6;border-top:4px solid var(--somedia-blue);border-radius:50%;width:38px;height:38px;animation:spin 1s linear infinite;margin:0 auto 10px}
+    @keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+    .erscheinungspause-info{background:var(--warn-bg);border-left:6px solid var(--warn);padding:10px 14px;border-radius:10px;margin-top:12px;font-size:12px;color:var(--warn)}
+    @media(max-width:768px){.paket-selection{grid-template-columns:1fr}.aktionswoche-row{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand-logo">somedia</div>
+      <div class="brand-sub">MEDIEN DER SUEDOSTSCHWEIZ</div>
+      <div class="hero">
+        <h1>IHRE ERFOLGSPAKETE</h1>
+        <p>Gewerbe-Offensive: Medienplaner fuers KMU-Marketing-Programm</p>
+      </div>
+    </header>
+    <main>
+      <div class="section">
+        <h2>Paket auswaehlen</h2>
+        <div class="paket-selection">
+          <div class="paket-card selected" data-paket="299" onclick="selectPaket(299)">
+            <h3>Paket 299</h3>
+            <div class="preis">Fr. 299.-</div>
+            <div class="badge">14-taegliche Praesenz</div>
+            <div class="details">12x Tageszeitung<br>11x Buendner Woche 1/8<br>1 Aktionswoche</div>
+          </div>
+          <div class="paket-card" data-paket="499" onclick="selectPaket(499)">
+            <h3>Paket 499</h3>
+            <div class="preis">Fr. 499.-</div>
+            <div class="badge">14-taegliche Praesenz</div>
+            <div class="details">12x Tageszeitung<br>11x Buendner Woche 1/4<br>2 Aktionswochen</div>
+          </div>
+          <div class="paket-card" data-paket="699" onclick="selectPaket(699)">
+            <h3>Paket 699</h3>
+            <div class="preis">Fr. 699.-</div>
+            <div class="badge">Woechentliche Praesenz</div>
+            <div class="details">24x Tageszeitung<br>23x Buendner Woche 1/6<br>3 Aktionswochen</div>
+          </div>
+          <div class="paket-card" data-paket="999" onclick="selectPaket(999)">
+            <h3>Paket 999</h3>
+            <div class="preis">Fr. 999.-</div>
+            <div class="badge">Woechentliche Praesenz</div>
+            <div class="details">24x Tageszeitung<br>23x Buendner Woche 1/4<br>4 Aktionswochen + TV</div>
+          </div>
+        </div>
+      </div>
+      <div class="section">
+        <h2>Kundendaten</h2>
+        <div class="form-grid">
+          <div class="form-group"><label>Kundenname *</label><input type="text" id="kundenname" placeholder="z.B. Baeckerei Maissen AG"></div>
+          <div class="form-group"><label>Kundennummer</label><input type="text" id="kundennummer" placeholder="z.B. 123456"></div>
+          <div class="form-group"><label>Mediaberater/in</label><input type="text" id="mediaberater" placeholder="z.B. Carmen Sutter"></div>
+        </div>
+      </div>
+      <div class="section">
+        <h2>Kampagnenzeitraum</h2>
+        <div class="form-grid">
+          <div class="form-group"><label>Startdatum *</label><input type="date" id="startdatum"></div>
+          <div class="form-group"><label>Enddatum (automatisch +12 Monate)</label><input type="date" id="enddatum" disabled></div>
+        </div>
+      </div>
+      <div class="section">
+        <h2>Sperrfristen (optional)</h2>
+        <div class="info-box"><p>Zeitraeume, in denen keine Werbung erscheinen soll (z.B. Betriebsferien).</p></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Sperrfrist von</label><input type="date" id="sperrfrist_von"></div>
+          <div class="form-group"><label>Sperrfrist bis</label><input type="date" id="sperrfrist_bis"></div>
+        </div>
+        <div class="erscheinungspause-info"><strong>Erscheinungspausen Buendner Woche 2026:</strong> KW 30 (22.07.), KW 32 (05.08.), KW 52 (23.12.), KW 53 (30.12.)</div>
+      </div>
+      <div class="section">
+        <h2>Aktionswochen</h2>
+        <div class="info-box"><p>Waehle die Wochen fuer die gebuendelten Aktionsmedien (Jubilaeum, Saisonstart, etc.).</p></div>
+        <div id="aktionswochen-container"></div>
+      </div>
+      <div class="btn-group"><button class="btn btn-primary" onclick="generatePlan()">Plan generieren</button></div>
+      <div class="loading" id="loading"><div class="spinner"></div><p>Excel wird erstellt...</p></div>
+      <div id="output">
+        <div class="section">
+          <h2>Erscheinungsplan fuer <span id="out_kunde"></span></h2>
+          <p><strong>Paket:</strong> <span id="out_paket"></span> | <strong>Zeitraum:</strong> <span id="out_zeitraum"></span></p>
+        </div>
+        <div class="section">
+          <h2>Laufende Praesenz - Tageszeitung</h2>
+          <table class="plan-table" id="table_tz"><thead><tr><th>Nr.</th><th>KW</th><th>Datum</th><th>Format</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="section">
+          <h2>Laufende Praesenz - Buendner Woche</h2>
+          <table class="plan-table" id="table_buwo"><thead><tr><th>Nr.</th><th>KW</th><th>Datum</th><th>Format</th></tr></thead><tbody></tbody></table>
+        </div>
+        <div class="section">
+          <h2>Aktionswochen</h2>
+          <div id="aktionswochen-output"></div>
+        </div>
+        <div class="section">
+          <h2>Zusammenfassung</h2>
+          <div class="summary-grid" id="summary-grid"></div>
+        </div>
+        <div class="btn-group"><button class="btn btn-success" onclick="exportExcel()">Excel herunterladen</button></div>
+      </div>
+    </main>
+  </div>
+  <script src="medienplaner.js"></script>
+</body>
+</html>
